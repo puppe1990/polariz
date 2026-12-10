@@ -7,6 +7,8 @@ import test from 'node:test'
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GEMINI_URL,
+  DEFAULT_POLLINATIONS_MODEL,
+  DEFAULT_POLLINATIONS_URL,
   DEFAULT_RUNWARE_MODEL,
   DEFAULT_RUNWARE_URL,
   MISSING_GEMINI_MESSAGE,
@@ -55,8 +57,10 @@ test('loadPolarizConfig defaults urls and models', async () => {
   const loaded = await loadPolarizConfig({ configPath, env: {} })
   assert.equal(loaded.geminiUrl, DEFAULT_GEMINI_URL)
   assert.equal(loaded.runwareUrl, DEFAULT_RUNWARE_URL)
+  assert.equal(loaded.pollinationsUrl, DEFAULT_POLLINATIONS_URL)
   assert.equal(loaded.geminiModel, DEFAULT_GEMINI_MODEL)
   assert.equal(loaded.runwareModel, DEFAULT_RUNWARE_MODEL)
+  assert.equal(loaded.pollinationsModel, DEFAULT_POLLINATIONS_MODEL)
 })
 
 test('loadPolarizConfig reads POLARIZ_CONFIG_PATH when configPath is omitted', async () => {
@@ -104,4 +108,20 @@ test('loadPolarizConfig reads paint engine and model from env', async () => {
   })
   assert.equal(loaded.paintEngine, 'gemini')
   assert.equal(loaded.paintModel, 'gemini-nano-banana-3')
+})
+
+test('loadPolarizConfig reads Pollinations url and model from env', async () => {
+  const configPath = await writePolarizConfig({
+    pollinationsUrl: 'https://file.pollinations.example',
+    pollinationsModel: 'file-flux',
+  })
+  const loaded = await loadPolarizConfig({
+    configPath,
+    env: {
+      POLARIZ_POLLINATIONS_URL: 'https://image.pollinations.ai/',
+      POLARIZ_POLLINATIONS_MODEL: 'sana',
+    },
+  })
+  assert.equal(loaded.pollinationsUrl, 'https://image.pollinations.ai')
+  assert.equal(loaded.pollinationsModel, 'sana')
 })

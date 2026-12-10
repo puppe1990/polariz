@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
-import { requireGeminiAuth, requireRunwareAuth } from './config.js'
+import { loadPolarizConfig, requireGeminiAuth, requireRunwareAuth } from './config.js'
 
 export const GEMINI_TIMEOUT_MS = 45_000
 export const GEMINI_IMAGE_TIMEOUT_MS = 90_000
 export const RUNWARE_TIMEOUT_MS = 90_000
+export const POLLINATIONS_TIMEOUT_MS = 90_000
 export const DOWNLOAD_TIMEOUT_MS = 30_000
+export const POLLINATIONS_WIDTH = 1024
+export const POLLINATIONS_HEIGHT = 1280
 
 export class PolarizHttpError extends Error {
   constructor(status, path) {
@@ -20,6 +23,7 @@ export function timeoutForVendor(vendor) {
   if (vendor === 'gemini') return GEMINI_TIMEOUT_MS
   if (vendor === 'gemini-image') return GEMINI_IMAGE_TIMEOUT_MS
   if (vendor === 'runware') return RUNWARE_TIMEOUT_MS
+  if (vendor === 'pollinations') return POLLINATIONS_TIMEOUT_MS
   return DOWNLOAD_TIMEOUT_MS
 }
 
@@ -242,6 +246,61 @@ export async function runwareHop({
     if (error instanceof Error && error.message && !isNetworkError(error)) throw error
     if (isNetworkError(error)) {
       throw new Error(`Runware indisponível em ${hostOf(auth.runwareUrl)}`, { cause: error })
+    }
+    throw error
+  }
+}
+
+/** Build the anonymous Pollinations GET URL (prompt in the path).
+ * @example pollinationsImageUrl({ pollinationsUrl, prompt: 'dusk roof', model: 'flux' })
+ */
+export function pollinationsImageUrl({ pollinationsUrl, prompt, model } = {}) {
+  const base = String(pollinationsUrl || '').replace(/\/+$/, '')
+  const params = new URLSearchParams({
+    width: String(POLLINATIONS_WIDTH),
+    height: String(POLLINATIONS_HEIGHT),
+    nologo: 'true',
+  })
+  if (model) params.set('model', model)
+  return `${base}/prompt/${encodeURIComponent(prompt)}?${params}`
+}
+
+/** GET Pollinations JPEG bytes. No key. Pathname-only HTTP errors.
+ * @example await pollinationsHop({ prompt: 'dusk roof', fetchImpl, config })
+ */
+export async function pollinationsHop({
+  prompt,
+  model,
+  fetchImpl = fetch,
+  env,
+  configPath,
+  timeoutMs,
+  config,
+} = {}) {
+  const auth = config ?? (await loadPolarizConfig({ configPath, env }))
+  const url = pollinationsImageUrl({
+    pollinationsUrl: auth.pollinationsUrl,
+    prompt,
+    model: model || auth.pollinationsModel,
+  })
+  try {
+    const response = await timedFetch(
+      fetchImpl,
+      url,
+      { method: 'GET' },
+      timeoutMs ?? POLLINATIONS_TIMEOUT_MS,
+    )
+    if (!response.ok) throw new PolarizHttpError(response.status, requestPath(url))
+    const bytes = Buffer.from(await response.arrayBuffer())
+    if (!bytes.length) throw new Error('resposta Pollinations sem imagem')
+    return bytes
+  } catch (error) {
+    if (error instanceof PolarizHttpError) throw error
+    if (error instanceof Error && error.message && !isNetworkError(error)) throw error
+    if (isNetworkError(error)) {
+      throw new Error(`Pollinations indisponível em ${hostOf(auth.pollinationsUrl)}`, {
+        cause: error,
+      })
     }
     throw error
   }

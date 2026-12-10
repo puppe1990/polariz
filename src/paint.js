@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
-import { downloadBinary, geminiImageHop, runwareHop } from './client.js'
+import { downloadBinary, geminiImageHop, pollinationsHop, runwareHop } from './client.js'
 import { loadPolarizConfig } from './config.js'
 import { requireStepAuth, resolveStep } from './engines.js'
 
@@ -29,7 +29,7 @@ async function writePaint(out, bytes) {
   await writeFile(out, bytes)
 }
 
-/** Paint one 4:5 image (Gemini Nano Banana or Runware 1024×1280) and write it.
+/** Paint one 4:5 image (Gemini, Runware or Pollinations 1024×1280) and write it.
  * @example await polarizPaint({ prompt, out, engine: 'gemini' }, { fetchImpl, env: {} })
  */
 export async function polarizPaint(args = {}, opts = {}) {
@@ -51,6 +51,17 @@ export async function polarizPaint(args = {}, opts = {}) {
     const bytes = await geminiImageHop(hopOpts)
     await writePaint(out, bytes)
     return { path: out, engine: step.engine, model: step.model }
+  }
+  if (step.engine === 'pollinations') {
+    const bytes = await pollinationsHop(hopOpts)
+    await writePaint(out, bytes)
+    return {
+      path: out,
+      engine: step.engine,
+      model: step.model,
+      width: RUNWARE_WIDTH,
+      height: RUNWARE_HEIGHT,
+    }
   }
   const image = await runwareHop({
     ...hopOpts,

@@ -1,5 +1,6 @@
 import {
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_POLLINATIONS_MODEL,
   DEFAULT_RUNWARE_MODEL,
   loadPolarizConfig,
   requireGeminiAuth,
@@ -8,7 +9,7 @@ import {
 
 export const STEP_ENGINES = {
   brief: ['gemini'],
-  paint: ['gemini', 'runware'],
+  paint: ['gemini', 'runware', 'pollinations'],
   compose: ['css'],
 }
 
@@ -48,6 +49,9 @@ function defaultModel(step, engine, config) {
   if (step === 'compose') return null
   if (step === 'brief') return config.briefModel || config.geminiModel || DEFAULT_GEMINI_MODEL
   if (engine === 'runware') return config.paintModel || config.runwareModel || DEFAULT_RUNWARE_MODEL
+  if (engine === 'pollinations') {
+    return config.paintModel || config.pollinationsModel || DEFAULT_POLLINATIONS_MODEL
+  }
   return config.paintModel || DEFAULT_GEMINI_IMAGE_MODEL
 }
 
@@ -67,8 +71,8 @@ export function resolveStep(step, input = {}, config = {}) {
  * @example await requireStepAuth('gemini', { configPath, env: {} })
  */
 export async function requireStepAuth(engine, opts = {}) {
-  if (engine === 'css') return loadPolarizConfig(opts)
+  if (engine === 'css' || engine === 'pollinations') return loadPolarizConfig(opts)
   if (engine === 'gemini') return requireGeminiAuth(opts)
   if (engine === 'runware') return requireRunwareAuth(opts)
-  throw new Error(`engine inválido: ${engine} (esperado gemini|runware|css)`)
+  throw new Error(`engine inválido: ${engine} (esperado gemini|runware|pollinations|css)`)
 }

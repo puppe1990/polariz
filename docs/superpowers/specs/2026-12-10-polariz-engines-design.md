@@ -8,7 +8,7 @@ Amends: `2026-12-10-polariz-design.md`
 
 Each Polariz hop (brief, paint, compose) accepts an **engine** and an
 optional **model**. Paint can use the same Gemini API key as the brief
-(Nano Banana image) or Runware. Compose stays local CSS.
+(Nano Banana image), Runware, or anonymous Pollinations. Compose stays local CSS.
 
 Arg/flag wins over config, which wins over defaults. Auth is lazy: only
 the engines that will run need keys. Default generate needs only
@@ -21,25 +21,25 @@ the engines that will run need keys. Default generate needs only
 - Extra brief vendors (Grok, Claude).
 - Extra compose engines (Figma, baked-in Runware chrome).
 - Reel, S3, Instagram, claim, Stripe.
-- Live Gemini/Runware in `npm test`.
+- Live Gemini/Runware/Pollinations in `npm test`.
 - Git commit / GitHub until asked.
 
 ## 1. Engines
 
-| Step    | Engines v1          | Default engine | Default model                                                       |
-| ------- | ------------------- | -------------- | ------------------------------------------------------------------- |
-| brief   | `gemini`            | `gemini`       | `gemini-2.0-flash` (`POLARIZ_GEMINI_MODEL` / `geminiModel`)         |
-| paint   | `gemini`, `runware` | `gemini`       | Gemini: `gemini-2.5-flash-image`. Runware: `bfl:flux@3-image-klein` |
-| compose | `css`               | `css`          | —                                                                   |
+| Step    | Engines v1                          | Default engine | Default model                                                                             |
+| ------- | ----------------------------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| brief   | `gemini`                            | `gemini`       | `gemini-2.0-flash` (`POLARIZ_GEMINI_MODEL` / `geminiModel`)                               |
+| paint   | `gemini`, `runware`, `pollinations` | `gemini`       | Gemini: `gemini-2.5-flash-image`. Runware: `bfl:flux@3-image-klein`. Pollinations: `flux` |
+| compose | `css`                               | `css`          | —                                                                                         |
 
 Unknown engine (after trim + lowercase):
 
 ```
-engine inválido: {value} (esperado gemini|runware)
+engine inválido: {value} (esperado gemini|runware|pollinations)
 ```
 
 The `esperado` list is the engines for **that** step (`gemini` for brief,
-`gemini|runware` for paint, `css` for compose). Empty/omitted engine uses
+`gemini|runware|pollinations` for paint, `css` for compose). Empty/omitted engine uses
 the default. Do not throw on omit.
 
 `--paint-model gemini-nano-banana-3` (or MCP `paintModel`) only changes
@@ -78,26 +78,29 @@ paint engine is `runware` and `paintModel` is empty.
 }
 ```
 
-| Env                      | File field      | Role                              |
-| ------------------------ | --------------- | --------------------------------- |
-| `POLARIZ_BRIEF_ENGINE`   | `briefEngine`   | brief engine                      |
-| `POLARIZ_BRIEF_MODEL`    | `briefModel`    | brief model; else `geminiModel`   |
-| `POLARIZ_PAINT_ENGINE`   | `paintEngine`   | paint engine (default `gemini`)   |
-| `POLARIZ_PAINT_MODEL`    | `paintModel`    | paint model for the chosen engine |
-| `POLARIZ_COMPOSE_ENGINE` | `composeEngine` | compose engine (default `css`)    |
-| `POLARIZ_GEMINI_MODEL`   | `geminiModel`   | brief model fallback              |
-| `POLARIZ_RUNWARE_MODEL`  | `runwareModel`  | runware paint model fallback      |
-| existing key/url envs    | existing        | unchanged                         |
+| Env                          | File field          | Role                                    |
+| ---------------------------- | ------------------- | --------------------------------------- |
+| `POLARIZ_BRIEF_ENGINE`       | `briefEngine`       | brief engine                            |
+| `POLARIZ_BRIEF_MODEL`        | `briefModel`        | brief model; else `geminiModel`         |
+| `POLARIZ_PAINT_ENGINE`       | `paintEngine`       | paint engine (default `gemini`)         |
+| `POLARIZ_PAINT_MODEL`        | `paintModel`        | paint model for the chosen engine       |
+| `POLARIZ_COMPOSE_ENGINE`     | `composeEngine`     | compose engine (default `css`)          |
+| `POLARIZ_GEMINI_MODEL`       | `geminiModel`       | brief model fallback                    |
+| `POLARIZ_RUNWARE_MODEL`      | `runwareModel`      | runware paint model fallback            |
+| `POLARIZ_POLLINATIONS_MODEL` | `pollinationsModel` | pollinations paint model (`flux`)       |
+| `POLARIZ_POLLINATIONS_URL`   | `pollinationsUrl`   | default `https://image.pollinations.ai` |
+| existing key/url envs        | existing            | unchanged                               |
 
 Never put keys in `config.toml`.
 
 ## 4. Auth
 
-| Engine    | Key required         |
-| --------- | -------------------- |
-| `gemini`  | `requireGeminiAuth`  |
-| `runware` | `requireRunwareAuth` |
-| `css`     | none                 |
+| Engine         | Key required         |
+| -------------- | -------------------- |
+| `gemini`       | `requireGeminiAuth`  |
+| `runware`      | `requireRunwareAuth` |
+| `pollinations` | none                 |
+| `css`          | none                 |
 
 `polariz_generate` authenticates brief engine + paint engine. It does
 **not** call `requirePolarizAuth` (both keys). Default generate with
@@ -141,6 +144,20 @@ returns (~928×1152); compose `object-fit: cover` handles it. Paint
 result includes `engine` and `model`. Runware still returns
 `width` 1024 `height` 1280.
 
+## 5b. Pollinations hop (paint engine `pollinations`)
+
+Anonymous GET. No key.
+
+`GET {pollinationsUrl}/prompt/{encodeURIComponent(prompt)}?width=1024&height=1280&nologo=true&model={model}`
+
+Default URL `https://image.pollinations.ai`. Default model `flux`.
+Timeout **90 s**. Bytes are the JPEG body. Empty body →
+`resposta Pollinations sem imagem`. Network →
+`Pollinations indisponível em {host}`. Other HTTP →
+`HTTP {status} {pathname}` (pathname includes the encoded prompt; not a
+secret). No 402 retry in the hop. Generate waits **45 s** between the
+six paints (`pollinationsGapMs` / `sleepImpl` injectable; tests use `0`).
+
 ## 6. MCP and CLI
 
 Optional fields:
@@ -178,7 +195,7 @@ src/engines.js    STEP_ENGINES, resolveStep, requireStepAuth
 src/config.js     new engine/model fields; requirePolarizAuth kept
 src/client.js     geminiHop accepts model; geminiImageHop
 src/brief.js      pass engine/model into resolve + hop
-src/paint.js      dispatch gemini | runware
+src/paint.js      dispatch gemini | runware | pollinations
 src/compose.js    reject non-css engine
 src/generate.js   resolve three steps; lazy auth
 src/index.js      optional schema fields
@@ -200,11 +217,14 @@ Cover:
 - `polarizPaint` `engine: 'runware'` still 1024×1280 and requires runwareKey
 - `polarizGenerate` default: 1 brief + 6 Gemini image hops; **no** runwareKey
 - `polarizGenerate` `paintEngine: 'runware'` requires runwareKey and hits `/v1`
+- `polarizPaint` `engine: 'pollinations'` GET `/prompt/…` without keys
+- `polarizGenerate` `paintEngine: 'pollinations'` six GETs, gap 0 in tests
 - CLI `--paint-engine runware` / `--paint-model gemini-nano-banana-3`
 - MCP schema optional engine fields
 
 ## 9. Skill
 
 `/polariz`: paint default Gemini Nano Banana (`gemini-2.5-flash-image`)
-on `geminiKey`. Runware is `--paint-engine runware`. Do not echo keys.
-Do not `/mcps r`.
+on `geminiKey`. Runware is `--paint-engine runware`. Pollinations is
+`--paint-engine pollinations` (no key, 45s between slides). Do not echo
+keys. Do not `/mcps r`.

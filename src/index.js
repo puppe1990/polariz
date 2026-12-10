@@ -36,7 +36,7 @@ export function buildTools(deps = {}) {
     {
       name: 'polariz_paint',
       description:
-        'Pinta um JPEG 4:5. Engine gemini (Nano Banana, default) ou runware (1024×1280). Só com pedido explícito (pinta, gera, gerar).',
+        'Pinta um JPEG 4:5. Engine gemini (Nano Banana, default), runware (1024×1280) ou pollinations (GET anônimo, 1024×1280). Só com pedido explícito (pinta, gera, gerar).',
       schema: {
         prompt: z.string(),
         out: z.string(),
@@ -67,7 +67,7 @@ export function buildTools(deps = {}) {
     {
       name: 'polariz_generate',
       description:
-        'Carrossel completo: brief + 6 paints + overlay em pasta local. Paint default Gemini. Só com pedido explícito (gera, gerar, carrossel). Sem S3.',
+        'Carrossel completo: brief + 6 paints + overlay em pasta local. Paint default Gemini. Pollinations: paintEngine pollinations, ~45s entre slides. Só com pedido explícito (gera, gerar, carrossel). Sem S3.',
       schema: {
         prompt: z.string(),
         name: z.string(),

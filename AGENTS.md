@@ -1,9 +1,10 @@
 # polariz — regras pra agentes
 
 CLI + MCP stdio do Polariz. Gera carrossel 4:5 local (Gemini copy + paint
-Gemini Nano Banana ou Runware + overlay CSS). Spec
+Gemini Nano Banana, Runware ou Pollinations + overlay CSS). Spec
 `docs/superpowers/specs/2026-12-10-polariz-design.md` e engines
 `docs/superpowers/specs/2026-12-10-polariz-engines-design.md`.
+Handoff do motor de paint: `docs/handoff/ia-imagem.md`.
 Skill `/polariz`. Bins `polariz` (CLI) e `polariz-mcp` (stdio). Repo
 público `puppe1990/polariz`. Sem husky.
 
@@ -38,7 +39,7 @@ CI = `npm run ci`. Sem husky.
 
 ## Tests
 
-- Um comando: `npm test`. TDD com faker. Sem Gemini, Runware ou Chromium ao vivo.
+- Um comando: `npm test`. TDD com faker. Sem Gemini, Runware, Pollinations ou Chromium ao vivo.
 - Factories em `test/factories.js` (`faker.seed(20261210)`).
 - Espelho: `src/foo.js` ↔ `test/foo.test.js`.
 - Cada função nova ganha teste. Bugfix ganha regressão.
@@ -51,7 +52,7 @@ CI = `npm run ci`. Sem husky.
 - Chaves só em `src/config.js`. Arquivo `~/.config/polariz/config.json`.
 - Não logar `geminiKey` / `runwareKey`. HTTP error usa pathname (Gemini key vai na query).
 - Runware width/height divisíveis por 64: **1024×1280**, nunca 1080×1350.
-- Paint default `gemini` (`gemini-2.5-flash-image`, 4:5). Runware só com `engine: 'runware'`. Auth preguiçosa por engine.
+- Paint default `gemini` (`gemini-2.5-flash-image`, 4:5). Runware só com `engine: 'runware'`. Pollinations sem chave (`engine: 'pollinations'`, GET `/prompt/{encodeURIComponent}`, 45s entre slides no generate). Auth preguiçosa por engine.
 - `polariz_paint` / `polariz_compose` / `polariz_generate` / `polariz_brief` só com pedido explícito.
 - Reel, S3, Instagram, claim, Stripe ficam fora.
 
@@ -60,9 +61,9 @@ CI = `npm run ci`. Sem husky.
 ```
 src/config.js     POLARIZ_* / ~/.config/polariz/config.json
 src/engines.js    resolveStep, requireStepAuth
-src/client.js     geminiHop, geminiImageHop, runwareHop; 45s / 90s
+src/client.js     geminiHop, geminiImageHop, runwareHop, pollinationsHop; 45s / 90s
 src/brief.js      parseBrief, polarizBrief
-src/paint.js      polarizPaint gemini | runware
+src/paint.js      polarizPaint gemini | runware | pollinations
 src/compose.js    HTML chrome 1080×1350
 src/generate.js   pasta 01.jpg–06.jpg + legenda.txt
 src/tools.js      4 tools
@@ -81,8 +82,9 @@ test/             node:test
 
 ## Defensive
 
-- Timeout 45s Gemini texto; 90s Gemini imagem e Runware; 30s download.
+- Timeout 45s Gemini texto; 90s Gemini imagem, Runware e Pollinations; 30s download.
 - 401/403 → `chave Gemini inválida` / `chave Runware inválida`.
 - Outro HTTP → `HTTP {status} {pathname}` sem body.
-- Rede → `Gemini indisponível em {host}` / `Runware indisponível em {host}`.
-- Sem retry loop. Sem circuit breaker.
+- Rede → `Gemini indisponível em {host}` / `Runware indisponível em {host}` / `Pollinations indisponível em {host}`.
+- Pollinations vazio → `resposta Pollinations sem imagem`.
+- Sem retry loop. Sem circuit breaker. Generate Pollinations espera ~45s entre slides (não é retry).
