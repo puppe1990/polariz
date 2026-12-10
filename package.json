@@ -1,0 +1,44 @@
+{
+  "name": "polariz",
+  "version": "1.0.0",
+  "description": "CLI and MCP stdio for Polariz carousel (Gemini + Runware + CSS overlay)",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "polariz": "./src/cli.js",
+    "polariz-mcp": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "ci": "npm run format:check && npm run lint && npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/puppe1990/polariz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/puppe1990/polariz/issues"
+  },
+  "homepage": "https://github.com/puppe1990/polariz#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.8"
+  }
+}
