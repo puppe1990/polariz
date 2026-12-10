@@ -133,6 +133,85 @@ test('polarizGenerate paintEngine runware requires runwareKey', async () => {
   )
 })
 
+test('polarizGenerate paintEngine pollinations hits GET /prompt six times', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'polariz-out-'))
+  const jpeg = tinyJpeg()
+  const counts = { brief: 0, pollinations: 0, runware: 0, image: 0 }
+  const sleeps = []
+  const inner = polarizFetchFake({
+    'POST /v1beta/models/gemini-2.0-flash:generateContent': () => {
+      counts.brief += 1
+      return jsonResponse(geminiEnvelope(fakeBrief({ caption: 'legenda pollinations' })))
+    },
+    'POST /v1beta/models/gemini-2.5-flash-image:generateContent': () => {
+      counts.image += 1
+      return jsonResponse(geminiImageEnvelope(jpeg.toString('base64')))
+    },
+    'POST /v1': () => {
+      counts.runware += 1
+      return jsonResponse(runwareEnvelope({ imageURL: 'https://im.runware.ai/fake.jpg' }))
+    },
+  })
+  const fetchImpl = async (url, init) => {
+    const parsed = new URL(String(url))
+    if ((init.method || 'GET').toUpperCase() === 'GET' && parsed.pathname.startsWith('/prompt/')) {
+      counts.pollinations += 1
+      return new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } })
+    }
+    return inner(url, init)
+  }
+  const result = await polarizGenerate(
+    { prompt: 'x', name: 'N', color: '#111111', out, paintEngine: 'pollinations' },
+    {
+      fetchImpl,
+      screenshotImpl: async () => jpeg,
+      configPath: await writePolarizConfig({ geminiKey: 'g' }),
+      env: {},
+      pollinationsGapMs: 0,
+      sleepImpl: async (ms) => {
+        sleeps.push(ms)
+      },
+    },
+  )
+  assert.equal(result.paintEngine, 'pollinations')
+  assert.equal(result.paintModel, 'flux')
+  assert.equal(counts.brief, 1)
+  assert.equal(counts.pollinations, 6)
+  assert.equal(counts.runware, 0)
+  assert.equal(counts.image, 0)
+  assert.deepEqual(sleeps, [])
+})
+
+test('polarizGenerate pollinations sleeps between paints', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'polariz-out-'))
+  const jpeg = tinyJpeg()
+  const sleeps = []
+  const inner = polarizFetchFake({
+    'POST /v1beta/models/gemini-2.0-flash:generateContent': () =>
+      jsonResponse(geminiEnvelope(fakeBrief())),
+  })
+  const fetchImpl = async (url, init) => {
+    const parsed = new URL(String(url))
+    if ((init.method || 'GET').toUpperCase() === 'GET' && parsed.pathname.startsWith('/prompt/')) {
+      return new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } })
+    }
+    return inner(url, init)
+  }
+  await polarizGenerate(
+    { prompt: 'x', name: 'N', color: '#111111', out, paintEngine: 'pollinations' },
+    {
+      fetchImpl,
+      screenshotImpl: async () => jpeg,
+      configPath: await writePolarizConfig({ geminiKey: 'g' }),
+      env: {},
+      sleepImpl: async (ms) => {
+        sleeps.push(ms)
+      },
+    },
+  )
+  assert.deepEqual(sleeps, [45000, 45000, 45000, 45000, 45000])
+})
+
 test('polarizGenerate paintEngine runware hits Runware six times', async () => {
   const out = await mkdtemp(join(tmpdir(), 'polariz-out-'))
   const { fetchImpl, counts, jpeg } = generateFetch()

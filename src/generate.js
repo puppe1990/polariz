@@ -33,6 +33,14 @@ function slideFileName(index) {
   return `${String(index).padStart(2, '0')}.jpg`
 }
 
+export const POLLINATIONS_GAP_MS = 45_000
+
+function sleepMs(ms, sleepImpl) {
+  if (!ms) return Promise.resolve()
+  if (sleepImpl) return sleepImpl(ms)
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 /** Brief + six paints + six overlays into a local folder.
  * @example await polarizGenerate({ prompt, name, color, out }, { fetchImpl, screenshotImpl })
  */
@@ -54,7 +62,10 @@ export async function polarizGenerate(args = {}, opts = {}) {
     opts,
   )
   const files = []
-  for (const slide of brief.slides) {
+  const gapMs =
+    paintStep.engine === 'pollinations' ? (opts.pollinationsGapMs ?? POLLINATIONS_GAP_MS) : 0
+  for (let i = 0; i < brief.slides.length; i += 1) {
+    const slide = brief.slides[i]
     const paintPath = join(workDir, slideFileName(slide.index))
     const finalPath = join(out, slideFileName(slide.index))
     await polarizPaint(
@@ -83,6 +94,7 @@ export async function polarizGenerate(args = {}, opts = {}) {
       opts,
     )
     files.push(slideFileName(slide.index))
+    if (i < brief.slides.length - 1) await sleepMs(gapMs, opts.sleepImpl)
   }
   await writeFile(join(out, 'legenda.txt'), `${brief.caption}\n`)
   files.push('legenda.txt')

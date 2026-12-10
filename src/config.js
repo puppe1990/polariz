@@ -3,8 +3,10 @@ import { homedir } from 'node:os'
 
 export const DEFAULT_GEMINI_URL = 'https://generativelanguage.googleapis.com'
 export const DEFAULT_RUNWARE_URL = 'https://api.runware.ai/v1'
+export const DEFAULT_POLLINATIONS_URL = 'https://image.pollinations.ai'
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash'
 export const DEFAULT_RUNWARE_MODEL = 'bfl:flux@3-image-klein'
+export const DEFAULT_POLLINATIONS_MODEL = 'flux'
 
 export const MISSING_GEMINI_MESSAGE =
   'configure POLARIZ_GEMINI_KEY ou ~/.config/polariz/config.json (geminiKey)'
@@ -47,8 +49,13 @@ export async function loadPolarizConfig({ configPath, env = process.env } = {}) 
     composeEngine: pick(env.POLARIZ_COMPOSE_ENGINE, file.composeEngine),
     geminiModel: pick(env.POLARIZ_GEMINI_MODEL, file.geminiModel) || DEFAULT_GEMINI_MODEL,
     runwareModel: pick(env.POLARIZ_RUNWARE_MODEL, file.runwareModel) || DEFAULT_RUNWARE_MODEL,
+    pollinationsModel:
+      pick(env.POLARIZ_POLLINATIONS_MODEL, file.pollinationsModel) || DEFAULT_POLLINATIONS_MODEL,
     geminiUrl: stripSlash(pick(env.POLARIZ_GEMINI_URL, file.geminiUrl) || DEFAULT_GEMINI_URL),
     runwareUrl: stripSlash(pick(env.POLARIZ_RUNWARE_URL, file.runwareUrl) || DEFAULT_RUNWARE_URL),
+    pollinationsUrl: stripSlash(
+      pick(env.POLARIZ_POLLINATIONS_URL, file.pollinationsUrl) || DEFAULT_POLLINATIONS_URL,
+    ),
     path,
   }
 }

@@ -7,6 +7,8 @@ import {
   geminiHop,
   geminiImageHop,
   geminiInlineImage,
+  pollinationsHop,
+  pollinationsImageUrl,
   runwareHop,
   timeoutForVendor,
 } from '../src/client.js'
@@ -32,6 +34,7 @@ test('timeoutForVendor is 45s gemini and 90s image hops', () => {
   assert.equal(timeoutForVendor('gemini'), 45000)
   assert.equal(timeoutForVendor('gemini-image'), 90000)
   assert.equal(timeoutForVendor('runware'), 90000)
+  assert.equal(timeoutForVendor('pollinations'), 90000)
 })
 
 test('geminiHop posts JSON mime and reads candidate text', async () => {
@@ -187,6 +190,83 @@ test('geminiInlineImage throws when parts have no image', () => {
   assert.throws(
     () => geminiInlineImage({ candidates: [{ content: { parts: [{ text: 'hi' }] } }] }),
     (error) => error.message === 'resposta Gemini sem imagem',
+  )
+})
+
+test('pollinationsImageUrl encodes prompt and 4:5 query', () => {
+  assert.equal(
+    pollinationsImageUrl({
+      pollinationsUrl: 'https://image.pollinations.ai',
+      prompt: 'dusk roof',
+      model: 'flux',
+    }),
+    'https://image.pollinations.ai/prompt/dusk%20roof?width=1024&height=1280&nologo=true&model=flux',
+  )
+})
+
+test('pollinationsHop GETs jpeg bytes', async () => {
+  const jpeg = tinyJpeg()
+  let captured
+  const fetchImpl = polarizFetchFake({
+    'GET /prompt/dusk%20roof': ({ url, init }) => {
+      captured = { url: String(url), method: init.method || 'GET' }
+      return new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } })
+    },
+  })
+  const bytes = await pollinationsHop({
+    prompt: 'dusk roof',
+    model: 'flux',
+    fetchImpl,
+    config: { pollinationsUrl: 'https://image.pollinations.ai' },
+  })
+  assert.deepEqual(bytes, jpeg)
+  assert.equal(captured.method, 'GET')
+  assert.match(captured.url, /nologo=true/)
+})
+
+test('pollinationsHop throws HTTP 402 pathname', async () => {
+  const fetchImpl = polarizFetchFake({
+    'GET /prompt/dusk%20roof': () => new Response('', { status: 402 }),
+  })
+  await assert.rejects(
+    () =>
+      pollinationsHop({
+        prompt: 'dusk roof',
+        fetchImpl,
+        config: { pollinationsUrl: 'https://image.pollinations.ai' },
+      }),
+    (error) =>
+      error instanceof PolarizHttpError && error.message === 'HTTP 402 /prompt/dusk%20roof',
+  )
+})
+
+test('pollinationsHop maps a network error to the host message', async () => {
+  const fetchImpl = async () => {
+    throw new TypeError('fetch failed')
+  }
+  await assert.rejects(
+    () =>
+      pollinationsHop({
+        prompt: 'dusk roof',
+        fetchImpl,
+        config: { pollinationsUrl: 'https://image.pollinations.ai' },
+      }),
+    (error) => error.message === 'Pollinations indisponível em image.pollinations.ai',
+  )
+})
+
+test('pollinationsHop throws when the body is empty', async () => {
+  const fetchImpl = polarizFetchFake({
+    'GET /prompt/dusk%20roof': () => new Response(Buffer.alloc(0), { status: 200 }),
+  })
+  await assert.rejects(
+    () =>
+      pollinationsHop({
+        prompt: 'dusk roof',
+        fetchImpl,
+        config: { pollinationsUrl: 'https://image.pollinations.ai' },
+      }),
+    (error) => error.message === 'resposta Pollinations sem imagem',
   )
 })
 

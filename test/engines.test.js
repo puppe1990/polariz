@@ -21,7 +21,7 @@ test('normalizeEngine defaults paint to gemini and lowercases', () => {
 test('normalizeEngine throws with the received value and the step list', () => {
   assert.throws(
     () => normalizeEngine('paint', 'flux'),
-    (error) => error.message === 'engine inválido: flux (esperado gemini|runware)',
+    (error) => error.message === 'engine inválido: flux (esperado gemini|runware|pollinations)',
   )
   assert.throws(
     () => normalizeEngine('brief', 'runware'),
@@ -37,6 +37,16 @@ test('resolveStep paint defaults to Nano Banana model', () => {
   const step = resolveStep('paint', {}, { geminiModel: 'gemini-2.0-flash' })
   assert.equal(step.engine, 'gemini')
   assert.equal(step.model, DEFAULT_GEMINI_IMAGE_MODEL)
+})
+
+test('normalizeEngine paint accepts pollinations', () => {
+  assert.equal(normalizeEngine('paint', 'Pollinations'), 'pollinations')
+})
+
+test('resolveStep paint pollinations defaults to flux', () => {
+  const step = resolveStep('paint', { engine: 'pollinations' }, {})
+  assert.equal(step.engine, 'pollinations')
+  assert.equal(step.model, 'flux')
 })
 
 test('resolveStep paint runware uses runwareModel when paintModel is empty', () => {
@@ -72,6 +82,12 @@ test('requireStepAuth runware throws the configure message', async () => {
     () => requireStepAuth('runware', { configPath, env: {} }),
     (error) => error.message === MISSING_RUNWARE_MESSAGE,
   )
+})
+
+test('requireStepAuth pollinations does not need keys', async () => {
+  const configPath = await writePolarizConfig({})
+  const loaded = await requireStepAuth('pollinations', { configPath, env: {} })
+  assert.equal(loaded.path, configPath)
 })
 
 test('requireStepAuth gemini throws when geminiKey is missing', async () => {

@@ -4,19 +4,20 @@ import { pathToFileURL } from 'node:url'
 
 import { polarizBrief, polarizCompose, polarizGenerate, polarizPaint } from './tools.js'
 
-const HELP = `polariz — carrossel local (Gemini + overlay CSS; paint Gemini ou Runware)
+const HELP = `polariz — carrossel local (Gemini + overlay CSS; paint Gemini, Runware ou Pollinations)
 
 Uso:
   polariz generate --prompt '…' --name 'Hora Solar' --color '#003B32' [--logo logo.png] [--out pasta]
                [--brief-engine gemini] [--brief-model gemini-2.0-flash]
-               [--paint-engine gemini|runware] [--paint-model gemini-2.5-flash-image]
+               [--paint-engine gemini|runware|pollinations] [--paint-model gemini-2.5-flash-image]
                [--compose-engine css]
   polariz brief --prompt '…' --name '…' --color '#003B32' [--engine gemini] [--model gemini-2.0-flash]
-  polariz paint --prompt '…' --out paint.jpg [--engine gemini|runware] [--model …]
+  polariz paint --prompt '…' --out paint.jpg [--engine gemini|runware|pollinations] [--model …]
   polariz compose --image paint.jpg --name '…' --color '#003B32' --kicker '…' --title '…' --body '…' --index 1 [--total 6] [--logo logo.png] --out 01.jpg [--engine css]
 
 Auth: POLARIZ_GEMINI_KEY / POLARIZ_RUNWARE_KEY ou ~/.config/polariz/config.json (0600).
 Paint default: gemini (Nano Banana, mesma geminiKey). Runware: --paint-engine runware.
+Pollinations: --paint-engine pollinations (sem chave; ~45s entre slides).
 Saída: 01.jpg–06.jpg (1080×1350) + legenda.txt. Sem S3.
 `
 
